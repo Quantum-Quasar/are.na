@@ -1,0 +1,87 @@
+import { Paper, Eyebrow } from "theme.slint";
+
+export struct Tile {
+    index: int,
+    number: string,
+    title: string,
+    kind: string,
+    excerpt: string,
+    has-image: bool,
+    image-failed: bool,
+    photo: image,
+}
+
+export struct TileRow { tiles: [Tile] }
+export struct ChannelLink { slug: string, title: string }
+
+export component SheetTile inherits Rectangle {
+    in property <Tile> tile;
+    callback selected;
+    forward-focus: focus;
+    accessible-role: button;
+    accessible-label: root.tile.title;
+    accessible-action-default => { root.selected(); }
+    min-width: 0px;
+    border-width: focus.has-focus ? 1px : 0px;
+    border-color: Paper.focus;
+    border-radius: 2px;
+    in property <bool> highlighted;
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height - 41px;
+        y: 0px;
+        clip: true;
+        border-radius: 2px;
+        background: root.tile.kind == "Text" ? Paper.clay : root.tile.kind == "Channel" ? Paper.pale-moss : Paper.faint;
+        border-width: root.highlighted ? 2px : 1px;
+        border-color: root.highlighted ? Paper.focus : Paper.line;
+
+        if root.tile.has-image && !root.tile.image-failed: Image {
+            width: parent.width - 2px;
+            height: parent.height - 2px;
+            source: root.tile.photo;
+            image-fit: cover;
+        }
+        if !root.tile.has-image || root.tile.image-failed: VerticalLayout {
+            padding: 15px;
+            spacing: 8px;
+            alignment: space-between;
+            Eyebrow { text: root.tile.kind.to-uppercase(); color: Paper.moss; }
+            Text {
+                text: root.tile.image-failed ? "Preview unavailable" : root.tile.excerpt != "" ? root.tile.excerpt : root.tile.title;
+                font-family: Paper.serif;
+                font-size: 17px;
+                color: Paper.ink;
+                wrap: word-wrap;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Rectangle { height: 1px; width: 20px; background: Paper.moss; }
+        }
+        Rectangle {
+            background: touch.pressed ? #28322522 : touch.has-hover ? #28322511 : transparent;
+            animate background { duration: 120ms; }
+        }
+    }
+
+    Eyebrow { x: 0px; y: parent.height - 33px; height: 13px; width: parent.width; text: root.tile.number + "   " + root.tile.kind.to-uppercase(); font-size: 9px; }
+    Text {
+        x: 0px;
+        y: parent.height - 18px;
+        width: parent.width;
+        height: 17px;
+        text: root.tile.title;
+        color: Paper.ink;
+        font-size: 12px;
+        overflow: elide;
+    }
+    focus := FocusScope {
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { root.selected(); return accept; }
+            return reject;
+        }
+        touch := TouchArea { mouse-cursor: pointer; clicked => { root.selected(); } }
+    }
+}

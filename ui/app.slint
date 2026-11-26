@@ -1,0 +1,305 @@
+import { LineEdit, ListView, ScrollView, Palette } from "std-widgets.slint";
+import { Paper, Eyebrow, Rule, NavRow, Action } from "theme.slint";
+import { Tile, TileRow, ChannelLink, SheetTile } from "card.slint";
+import { BlockView, PreviewPane } from "preview.slint";
+
+export { Tile, TileRow, ChannelLink, BlockView }
+
+export component AppWindow inherits Window {
+    title: "Contact Sheet — Are.na";
+    preferred-width: 1180px;
+    preferred-height: 800px;
+    min-width: 748px;
+    min-height: 540px;
+    background: Paper.ground;
+    default-font-family: "Noto Sans";
+    default-font-size: 13px;
+
+    in property <[ChannelLink]> starter;
+    in property <[ChannelLink]> recent;
+    in property <[TileRow]> rows;
+    in property <string> channel-slug;
+    in property <string> channel-title: "Channels";
+    in property <string> owner;
+    in property <string> description;
+    in property <string> progress-text;
+    in property <string> notice;
+    in property <bool> notice-error;
+    in property <bool> busy;
+    in property <bool> populated;
+    in property <bool> has-more;
+    in property <bool> authenticated;
+    in property <bool> preview-open;
+    in property <BlockView> block;
+    in property <bool> previous-enabled;
+    in property <bool> next-enabled;
+    in property <[ChannelLink]> connections;
+    in property <string> connections-status;
+    in property <bool> connections-busy;
+    in property <bool> connections-more;
+    in property <bool> connections-started;
+    in-out property <string> address;
+    in property <int> item-count;
+    in-out property <int> active-index: 0;
+    out property <int> columns: grid.width >= 1000px ? 4 : grid.width >= 628px ? 3 : 2;
+    out property <int> first-row: max(0, floor(-grid.content-y / 224px));
+    out property <int> last-row: max(root.first-row + 1, ceil((-grid.content-y + grid.visible-height) / 224px));
+
+    callback viewport-changed;
+    callback sync-viewport;
+    callback drain;
+    callback open-channel(string);
+    callback refresh;
+    callback load-more;
+    callback show-block(int);
+    callback close-block;
+    callback step-block(int);
+    callback open-web;
+    callback open-source;
+    callback enter-channel;
+    callback fetch-connections;
+
+    public function reset-scroll() { root.active-index = 0; grid.content-y = 0px; }
+    function select-tile(index: int) {
+        root.active-index = min(root.item-count - 1, max(0, index));
+        grid.ensure-row-visible(floor(root.active-index / root.columns), ScrollBehavior.instant);
+    }
+    changed columns => { root.viewport-changed(); }
+    changed first-row => { root.viewport-changed(); }
+    changed last-row => { root.viewport-changed(); }
+    changed preview-open => {
+        if (root.preview-open) { preview.focus(); }
+        else { grid-keys.focus(); }
+    }
+    init => { Palette.color-scheme = ColorScheme.light; grid-keys.focus(); }
+    forward-focus: workspace;
+
+    workspace := FocusScope {
+        enabled: !root.preview-open;
+        KeyBinding {
+            keys: @keys(Control + K);
+            activated => { address-field.focus(); address-field.select-all(); }
+        }
+        KeyBinding {
+            keys: @keys(Control + R);
+            activated => { root.refresh(); }
+        }
+        KeyBinding {
+            enabled: root.populated;
+            keys: @keys(Control + Return);
+            activated => { root.show-block(root.active-index); }
+        }
+
+        HorizontalLayout {
+            sidebar := Rectangle {
+                width: 217px;
+                background: Paper.panel;
+                Rectangle { x: parent.width - 1px; width: 1px; background: Paper.line; }
+
+                VerticalLayout {
+                    padding-left: 19px;
+                    padding-right: 18px;
+                    padding-top: 23px;
+                    padding-bottom: 17px;
+                    spacing: 18px;
+                    VerticalLayout {
+                        spacing: 7px;
+                        HorizontalLayout {
+                            height: 19px;
+                            spacing: 8px;
+                            Rectangle {
+                                width: 15px; height: 15px;
+                                for square in 4: Rectangle {
+                                    x: mod(square, 2) * 8px;
+                                    y: floor(square / 2) * 8px;
+                                    width: 6px; height: 6px;
+                                    background: square == 3 ? transparent : Paper.moss;
+                                    border-width: square == 3 ? 1px : 0px;
+                                    border-color: Paper.moss;
+                                }
+                            }
+                            Eyebrow { text: "ARE.NA BROWSER"; color: Paper.moss; }
+                        }
+                        Text { text: "Contact Sheet"; font-family: Paper.serif; font-size: 22px; font-weight: 650; color: Paper.ink; }
+                    }
+                    Rule { }
+                    ScrollView {
+                        vertical-stretch: 1;
+                        horizontal-scrollbar-policy: always-off;
+                        VerticalLayout {
+                            width: parent.visible-width;
+                            spacing: 7px;
+                            Eyebrow { height: 21px; text: "BROWSE"; }
+                            for channel in root.starter: NavRow {
+                                label: channel.title; current: channel.slug == root.channel-slug;
+                                clicked => { root.open-channel(channel.slug); }
+                            }
+                            if root.recent.length > 0: VerticalLayout {
+                                padding-top: 15px;
+                                spacing: 7px;
+                                Eyebrow { height: 21px; text: "RECENT"; }
+                                for channel in root.recent: NavRow {
+                                    label: channel.title; current: channel.slug == root.channel-slug;
+                                    clicked => { root.open-channel(channel.slug); }
+                                }
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        height: 73px;
+                        alignment: start;
+                        spacing: 8px;
+                        Rule { }
+                        Eyebrow { text: root.authenticated ? "TOKEN SESSION" : "PUBLIC BROWSING"; }
+                        Text { text: "Ctrl K   Open a channel"; color: Paper.muted; font-size: 11px; }
+                        Text { text: "Ctrl R   Refresh channel"; color: Paper.muted; font-size: 11px; }
+                    }
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                padding-left: 32px;
+                padding-right: 32px;
+                padding-top: 21px;
+                padding-bottom: 12px;
+                spacing: 13px;
+                HorizontalLayout {
+                    height: 34px;
+                    spacing: 7px;
+                    address-field := LineEdit {
+                        horizontal-stretch: 1;
+                        text <=> root.address;
+                        placeholder-text: "Channel slug or Are.na URL";
+                        accessible-label: "Channel slug or Are.na URL";
+                        accepted(value) => { root.open-channel(value); }
+                    }
+                    Action { label: "Open channel"; primary: true; clicked => { root.open-channel(root.address); } }
+                }
+                Rule { }
+
+                VerticalLayout {
+                    padding-top: 8px;
+                    padding-bottom: 4px;
+                    spacing: 6px;
+                    HorizontalLayout {
+                        height: 19px;
+                        Eyebrow { text: "ARE.NA CHANNEL"; horizontal-stretch: 1; }
+                        Eyebrow { text: root.owner; horizontal-alignment: right; }
+                    }
+                    Text {
+                        height: 68px;
+                        text: root.channel-title;
+                        font-family: Paper.serif;
+                        font-size: 49px;
+                        font-weight: 550;
+                        color: Paper.ink;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+                    if root.description != "": Text {
+                        text: root.description;
+                        height: 38px;
+                        color: Paper.muted;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                        overflow: elide;
+                    }
+                }
+                if root.notice != "": Rectangle {
+                    min-height: 33px;
+                    background: root.notice-error ? Paper.clay : Paper.pale-moss;
+                    border-radius: 3px;
+                    Text {
+                        x: 10px;
+                        width: parent.width - 20px;
+                        text: root.notice;
+                        color: root.notice-error ? Paper.rust : Paper.moss;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                        font-size: 12px;
+                    }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                    min-height: 100px;
+                    grid-keys := FocusScope {
+                        key-pressed(event) => {
+                            if (root.item-count == 0) { return reject; }
+                            if (event.text == Key.LeftArrow) { root.select-tile(root.active-index - 1); return accept; }
+                            if (event.text == Key.RightArrow) { root.select-tile(root.active-index + 1); return accept; }
+                            if (event.text == Key.UpArrow) { root.select-tile(root.active-index - root.columns); return accept; }
+                            if (event.text == Key.DownArrow) { root.select-tile(root.active-index + root.columns); return accept; }
+                            if (event.text == Key.Return || event.text == " ") { root.show-block(root.active-index); return accept; }
+                            return reject;
+                        }
+                        grid := ListView {
+                            horizontal-scrollbar-policy: always-off;
+                            vertical-scrollbar-policy: always-on;
+                            for row in root.rows: Rectangle {
+                                width: grid.visible-width - 8px;
+                                height: 224px;
+                                for item[index] in row.tiles: SheetTile {
+                                    tile: item;
+                                    highlighted: grid-keys.has-focus && item.index == root.active-index;
+                                    width: (parent.width - (root.columns - 1) * 14px) / root.columns;
+                                    height: parent.height - 14px;
+                                    x: index * (self.width + 14px);
+                                    y: 0px;
+                                    selected => { root.show-block(item.index); }
+                                }
+                            }
+                        }
+                    }
+                    if !root.populated: Rectangle {
+                        background: Paper.ground;
+                        VerticalLayout {
+                            alignment: center;
+                            padding-left: 20px;
+                            padding-right: 20px;
+                            spacing: 8px;
+                            Text {
+                                text: root.busy ? "Opening channel…" : root.channel-slug != "" && !root.notice-error ? "This channel is empty." : "Open an Are.na channel.";
+                                font-family: Paper.serif; font-size: 25px; color: Paper.ink; horizontal-alignment: center;
+                            }
+                            if !root.busy && (root.channel-slug == "" || root.notice-error): Text {
+                                text: "Paste a channel address above, or pick one from Browse.";
+                                font-size: 13px; color: Paper.muted; horizontal-alignment: center; wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+                Rule { }
+                HorizontalLayout {
+                    height: 34px;
+                    spacing: 7px;
+                    Eyebrow { text: root.progress-text; horizontal-stretch: 1; }
+                    if root.channel-slug != "": Action { label: "View on Are.na"; clicked => { root.open-web(); } }
+                    if root.channel-slug != "" || root.notice-error: Action { label: "Refresh"; enabled: !root.busy; clicked => { root.refresh(); } }
+                    if root.has-more: Action { label: root.busy ? "Loading…" : "Load more"; primary: true; enabled: !root.busy; clicked => { root.load-more(); } }
+                }
+            }
+        }
+    }
+
+    preview := PreviewPane {
+        width: root.width;
+        height: root.height;
+        visible: root.preview-open;
+        block: root.block;
+        previous-enabled: root.previous-enabled;
+        next-enabled: root.next-enabled;
+        connections: root.connections;
+        connections-status: root.connections-status;
+        connections-busy: root.connections-busy;
+        connections-more: root.connections-more;
+        connections-started: root.connections-started;
+        close => { root.close-block(); }
+        step(direction) => { root.step-block(direction); }
+        open-web => { root.open-web(); }
+        open-source => { root.open-source(); }
+        enter-channel => { root.enter-channel(); }
+        open-channel(slug) => { root.open-channel(slug); }
+        fetch-connections => { root.fetch-connections(); }
+    }
+}

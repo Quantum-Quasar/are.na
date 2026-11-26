@@ -1,0 +1,119 @@
+export global Paper {
+    out property <color> ground: #f7f5ef;
+    out property <color> panel: #eeece3;
+    out property <color> surface: #faf8f2;
+    out property <color> line: #d9d6c9;
+    out property <color> ink: #242921;
+    out property <color> muted: #5b6253;
+    out property <color> faint: #e5e5d9;
+    out property <color> moss: #394e36;
+    out property <color> focus: #55714d;
+    out property <color> pale-moss: #dce3d4;
+    out property <color> clay: #ede1d2;
+    out property <color> rust: #8b422f;
+    out property <string> serif: "Noto Serif";
+    out property <string> mono: "monospace";
+}
+
+export component Eyebrow inherits Text {
+    color: Paper.muted;
+    font-family: Paper.mono;
+    font-size: 11px;
+    letter-spacing: 1.3px;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+export component Rule inherits Rectangle {
+    height: 1px;
+    background: Paper.line;
+}
+
+export component Action inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> enabled: true;
+    callback clicked;
+    forward-focus: keys;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    min-width: label-text.preferred-width + 26px;
+    height: 34px;
+    border-radius: 3px;
+    border-width: 1px;
+    border-color: keys.has-focus ? Paper.focus : root.primary ? Paper.moss : Paper.line;
+    background: !root.enabled ? Paper.panel : root.primary ? (touch.pressed ? Paper.ink : touch.has-hover ? Paper.focus : Paper.moss) : (touch.pressed ? Paper.pale-moss : touch.has-hover ? Paper.faint : transparent);
+    animate background { duration: 120ms; }
+    label-text := Text {
+        text: root.label;
+        color: !root.enabled ? Paper.muted : root.primary ? Paper.surface : Paper.ink;
+        font-size: 12px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; }
+            return reject;
+        }
+        touch := TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
+        }
+    }
+}
+
+export component NavRow inherits Rectangle {
+    in property <string> label;
+    in property <bool> current;
+    callback clicked;
+    forward-focus: focus;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    height: 33px;
+    border-radius: 3px;
+    border-width: focus.has-focus ? 1px : 0px;
+    border-color: Paper.focus;
+    background: root.current ? Paper.pale-moss : touch.has-hover ? Paper.faint : transparent;
+    animate background { duration: 120ms; }
+    Rectangle {
+        visible: root.current;
+        x: 0px;
+        y: 7px;
+        width: 2px;
+        height: parent.height - 14px;
+        background: Paper.moss;
+    }
+    Text {
+        x: 11px;
+        width: parent.width - 35px;
+        text: root.label;
+        color: Paper.ink;
+        font-size: 13px;
+        font-weight: root.current ? 650 : 450;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        visible: root.current || touch.has-hover;
+        x: parent.width - 22px;
+        width: 16px;
+        text: "›";
+        font-size: 15px;
+        color: Paper.muted;
+        vertical-alignment: center;
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; }
+            return reject;
+        }
+        touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    }
+}
