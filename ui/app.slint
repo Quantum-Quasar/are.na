@@ -31,8 +31,7 @@ export component AppWindow inherits Window {
     in property <bool> authenticated;
     in property <bool> preview-open;
     in property <BlockView> block;
-    in property <bool> previous-enabled;
-    in property <bool> next-enabled;
+    in property <string> preview-notice;
     in property <[ChannelLink]> connections;
     in property <string> connections-status;
     in property <bool> connections-busy;
@@ -69,7 +68,10 @@ export component AppWindow inherits Window {
     changed last-row => { root.viewport-changed(); }
     changed preview-open => {
         if (root.preview-open) { preview.focus(); }
-        else { grid-keys.focus(); }
+        else {
+            if (root.item-count > 0) { root.select-tile(root.active-index); }
+            grid-keys.focus();
+        }
     }
     init => { Palette.color-scheme = ColorScheme.light; grid-keys.focus(); }
     forward-focus: workspace;
@@ -84,10 +86,12 @@ export component AppWindow inherits Window {
             keys: @keys(Control + R);
             activated => { root.refresh(); }
         }
-        KeyBinding {
-            enabled: root.populated;
-            keys: @keys(Control + Return);
-            activated => { root.show-block(root.active-index); }
+        capture-key-pressed(event) => {
+            if (workspace.enabled && root.populated && event.modifiers.control && event.text == Key.Return) {
+                root.show-block(root.active-index);
+                return accept;
+            }
+            return reject;
         }
 
         HorizontalLayout {
@@ -131,6 +135,7 @@ export component AppWindow inherits Window {
                             spacing: 7px;
                             Eyebrow { height: 21px; text: "BROWSE"; }
                             for channel in root.starter: NavRow {
+                                enabled: workspace.enabled;
                                 label: channel.title; current: channel.slug == root.channel-slug;
                                 clicked => { root.open-channel(channel.slug); }
                             }
@@ -139,6 +144,7 @@ export component AppWindow inherits Window {
                                 spacing: 7px;
                                 Eyebrow { height: 21px; text: "RECENT"; }
                                 for channel in root.recent: NavRow {
+                                    enabled: workspace.enabled;
                                     label: channel.title; current: channel.slug == root.channel-slug;
                                     clicked => { root.open-channel(channel.slug); }
                                 }
@@ -168,13 +174,14 @@ export component AppWindow inherits Window {
                     height: 34px;
                     spacing: 7px;
                     address-field := LineEdit {
+                        enabled: workspace.enabled;
                         horizontal-stretch: 1;
                         text <=> root.address;
                         placeholder-text: "Channel slug or Are.na URL";
                         accessible-label: "Channel slug or Are.na URL";
                         accepted(value) => { root.open-channel(value); }
                     }
-                    Action { label: "Open channel"; primary: true; clicked => { root.open-channel(root.address); } }
+                    Action { label: "Open channel"; primary: true; enabled: workspace.enabled; clicked => { root.open-channel(root.address); } }
                 }
                 Rule { }
 
@@ -224,6 +231,7 @@ export component AppWindow inherits Window {
                     vertical-stretch: 1;
                     min-height: 100px;
                     grid-keys := FocusScope {
+                        enabled: workspace.enabled;
                         key-pressed(event) => {
                             if (root.item-count == 0) { return reject; }
                             if (event.text == Key.LeftArrow) { root.select-tile(root.active-index - 1); return accept; }
@@ -237,9 +245,10 @@ export component AppWindow inherits Window {
                             horizontal-scrollbar-policy: always-off;
                             vertical-scrollbar-policy: always-on;
                             for row in root.rows: Rectangle {
-                                width: grid.visible-width - 8px;
+                                width: grid.visible-width - 14px;
                                 height: 224px;
                                 for item[index] in row.tiles: SheetTile {
+                                    enabled: workspace.enabled;
                                     tile: item;
                                     highlighted: grid-keys.has-focus && item.index == root.active-index;
                                     width: (parent.width - (root.columns - 1) * 14px) / root.columns;
@@ -274,9 +283,9 @@ export component AppWindow inherits Window {
                     height: 34px;
                     spacing: 7px;
                     Eyebrow { text: root.progress-text; horizontal-stretch: 1; }
-                    if root.channel-slug != "": Action { label: "View on Are.na"; clicked => { root.open-web(); } }
-                    if root.channel-slug != "" || root.notice-error: Action { label: "Refresh"; enabled: !root.busy; clicked => { root.refresh(); } }
-                    if root.has-more: Action { label: root.busy ? "Loading…" : "Load more"; primary: true; enabled: !root.busy; clicked => { root.load-more(); } }
+                    if root.channel-slug != "": Action { label: "View on Are.na"; enabled: workspace.enabled; clicked => { root.open-web(); } }
+                    if root.channel-slug != "" || root.notice-error: Action { label: "Refresh"; enabled: workspace.enabled && !root.busy; clicked => { root.refresh(); } }
+                    if root.has-more: Action { label: root.busy ? "Loading…" : "Load more"; primary: true; enabled: workspace.enabled && !root.busy; clicked => { root.load-more(); } }
                 }
             }
         }
@@ -287,8 +296,9 @@ export component AppWindow inherits Window {
         height: root.height;
         visible: root.preview-open;
         block: root.block;
-        previous-enabled: root.previous-enabled;
-        next-enabled: root.next-enabled;
+        notice: root.preview-notice;
+        previous-enabled: root.active-index > 0;
+        next-enabled: root.active-index + 1 < root.item-count;
         connections: root.connections;
         connections-status: root.connections-status;
         connections-busy: root.connections-busy;

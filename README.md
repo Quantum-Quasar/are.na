@@ -22,7 +22,7 @@ Paste a channel URL, enter a slug, or pick one of the public channels in the sid
 | Left / Right | Previous / next block in the preview |
 | Esc | Close the preview |
 
-**Load more** fetches another page. **Show connections** in a block preview opens a list of linked channels. Guest sessions cache up to 12 recent first pages and 192 thumbnails under `$XDG_CACHE_HOME/contact-sheet` (default `~/.cache/contact-sheet`). Cached pages can open before a refresh finishes; more pages and uncached images require the network.
+**Load more** fetches another page. Refreshing reloads from page one so stale later pages aren't mixed with new results. **Show connections** in a block preview opens a list of linked channels. Guest sessions cache up to 12 recent first pages (4 MiB of metadata total) and 192 thumbnails under `$XDG_CACHE_HOME/contact-sheet` (default `~/.cache/contact-sheet`). Cached pages can open before a refresh finishes; more pages and uncached images require the network.
 
 ## Edit the UI
 
@@ -41,5 +41,7 @@ strip --strip-all -o target/contact-sheet target/release/contact-sheet
 ```
 
 The second command writes a stripped copy and leaves Cargo's build output intact.
+
+Run the cache, pagination, browser command, and image regressions with `cargo test --locked`.
 
 If you redistribute the app, review [Slint's desktop license options](https://slint.dev/pricing).

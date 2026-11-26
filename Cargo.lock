@@ -771,6 +771,7 @@ name = "contact-sheet"
 version = "0.1.0"
 dependencies = [
  "image",
+ "libc",
  "serde",
  "serde_json",
  "slint",

@@ -18,6 +18,7 @@ export struct BlockView {
 
 export component PreviewPane inherits Rectangle {
     in property <BlockView> block;
+    in property <string> notice;
     in property <bool> previous-enabled;
     in property <bool> next-enabled;
     in property <[ChannelLink]> connections;
@@ -35,7 +36,10 @@ export component PreviewPane inherits Rectangle {
     forward-focus: keys;
 
     background: #21291fc2;
-    TouchArea { clicked => { root.close(); } }
+    TouchArea {
+        clicked => { root.close(); }
+        scroll-event(event) => { accept }
+    }
 
     keys := FocusScope {
         forward-focus: close-action;
@@ -54,7 +58,7 @@ export component PreviewPane inherits Rectangle {
             border-width: 1px;
             border-radius: 5px;
             clip: true;
-            TouchArea { }
+            TouchArea { scroll-event(event) => { accept } }
             VerticalLayout {
                 padding: 22px;
                 spacing: 15px;
@@ -100,6 +104,7 @@ export component PreviewPane inherits Rectangle {
                             spacing: 14px;
                             Text { text: root.block.title; font-family: Paper.serif; font-size: 27px; color: Paper.ink; wrap: word-wrap; }
                             if root.block.text != "": Text { text: root.block.text; font-size: 14px; color: Paper.ink; wrap: word-wrap; }
+                            if root.notice != "": Text { text: root.notice; font-size: 12px; color: Paper.rust; wrap: word-wrap; }
                             VerticalLayout {
                                 alignment: start;
                                 spacing: 7px;
@@ -120,7 +125,7 @@ export component PreviewPane inherits Rectangle {
                                 if !root.connections-started || root.connections-more: Action {
                                     label: root.connections-busy ? "Loading…" : root.connections-started ? "More connections" : "Show connections";
                                     enabled: !root.connections-busy;
-                                    clicked => { root.fetch-connections(); }
+                                    clicked => { close-action.focus(); root.fetch-connections(); }
                                 }
                             }
                         }

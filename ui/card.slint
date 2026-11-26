@@ -20,12 +20,14 @@ export component SheetTile inherits Rectangle {
     forward-focus: focus;
     accessible-role: button;
     accessible-label: root.tile.title;
-    accessible-action-default => { root.selected(); }
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.selected(); } }
     min-width: 0px;
     border-width: focus.has-focus ? 1px : 0px;
     border-color: Paper.focus;
     border-radius: 2px;
     in property <bool> highlighted;
+    in property <bool> enabled: true;
 
     Rectangle {
         width: parent.width;
@@ -78,10 +80,11 @@ export component SheetTile inherits Rectangle {
     }
     focus := FocusScope {
         focus-on-tab-navigation: false;
+        enabled: root.enabled;
         key-pressed(event) => {
             if (event.text == Key.Return || event.text == " ") { root.selected(); return accept; }
             return reject;
         }
-        touch := TouchArea { mouse-cursor: pointer; clicked => { root.selected(); } }
+        touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.selected(); } }
     }
 }

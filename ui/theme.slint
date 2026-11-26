@@ -71,11 +71,13 @@ export component Action inherits Rectangle {
 export component NavRow inherits Rectangle {
     in property <string> label;
     in property <bool> current;
+    in property <bool> enabled: true;
     callback clicked;
     forward-focus: focus;
     accessible-role: button;
     accessible-label: root.label;
-    accessible-action-default => { root.clicked(); }
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
     height: 33px;
     border-radius: 3px;
     border-width: focus.has-focus ? 1px : 0px;
@@ -110,10 +112,11 @@ export component NavRow inherits Rectangle {
         vertical-alignment: center;
     }
     focus := FocusScope {
+        enabled: root.enabled;
         key-pressed(event) => {
             if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; }
             return reject;
         }
-        touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+        touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
     }
 }
