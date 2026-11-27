@@ -2,6 +2,12 @@
 
 A read-only Are.na browser for Linux. It draws its own window with Slint and FemtoVG (OpenGL) on Wayland. No webview. External links open in your default browser.
 
+## Screenshots
+
+![Contact Sheet browsing the Field notes channel](docs/contact-sheet-channel.png)
+
+![A block preview with the full image, title, source, and connection controls](docs/contact-sheet-preview.png)
+
 ## Run
 
 You need Rust, a Wayland session, working EGL/OpenGL drivers, and libxkbcommon. Install `xdg-utils` for opening links if `xdg-open` isn't already available. The interface uses Noto Sans and Noto Serif when available.
