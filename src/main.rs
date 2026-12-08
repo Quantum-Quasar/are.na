@@ -1,5 +1,6 @@
 mod arena;
 mod media;
+mod theme;
 
 use arena::{Channel, Entry, Event, Request, Snapshot};
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
@@ -128,6 +129,7 @@ impl State {
         self.slug.clone_from(&snapshot.channel.slug);
         ui.set_channel_title(snapshot.channel.title.as_str().into());
         ui.set_channel_slug(snapshot.channel.slug.as_str().into());
+        ui.global::<Theme>().set_chapter(theme::chapter(&snapshot.channel.slug));
         ui.set_owner(snapshot.channel.owner.name.as_str().into());
         ui.set_description(snapshot.channel.description.as_ref().map_or("", |value| value.plain.as_str()).into());
         self.channel = Some(snapshot.channel);
@@ -454,6 +456,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let token = env::var("ARENA_ACCESS_TOKEN").ok().map(|value| value.trim().to_owned()).filter(|value| !value.is_empty());
     let cache = if token.is_none() { arena::cache_dir() } else { None };
     let ui = AppWindow::new()?;
+    theme::connect(&ui);
     ui.set_authenticated(token.is_some());
     ui.set_starter(model(arena::PICKS.iter().map(|(slug, title)| ChannelLink { slug: (*slug).into(), title: (*title).into() }).collect()));
     let rows = Rc::new(VecModel::default());

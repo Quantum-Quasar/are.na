@@ -1,5 +1,5 @@
 import { ScrollView } from "std-widgets.slint";
-import { Paper, Eyebrow, Rule, Action, NavRow } from "theme.slint";
+import { Theme, Eyebrow, Rule, Action, NavRow } from "theme.slint";
 import { ChannelLink } from "card.slint";
 
 export struct BlockView {
@@ -35,7 +35,7 @@ export component PreviewPane inherits Rectangle {
     callback fetch-connections;
     forward-focus: keys;
 
-    background: #21291fc2;
+    background: Theme.now.scrim;
     TouchArea {
         clicked => { root.close(); }
         scroll-event(event) => { accept }
@@ -53,31 +53,32 @@ export component PreviewPane inherits Rectangle {
         Rectangle {
             width: min(980px, parent.width - 54px);
             height: min(714px, parent.height - 54px);
-            background: Paper.ground;
-            border-color: Paper.line;
-            border-width: 1px;
-            border-radius: 5px;
+            background: Theme.now.ground;
+            border-color: Theme.now.line;
+            border-width: Theme.shape.stroke;
+            border-radius: Theme.shape.sheet-radius;
             clip: true;
             TouchArea { scroll-event(event) => { accept } }
+            if Theme.shape.banded: Rectangle { y: 0px; height: 71px; background: Theme.now.field; }
             VerticalLayout {
                 padding: 22px;
                 spacing: 15px;
                 HorizontalLayout {
                     height: 34px;
                     spacing: 7px;
-                    Eyebrow { text: root.block.number + "    /    " + root.block.kind; horizontal-stretch: 1; }
+                    Eyebrow { text: root.block.number + "    /    " + root.block.kind; color: Theme.now.field-muted; horizontal-stretch: 1; }
                     Action { label: "←"; enabled: root.previous-enabled; clicked => { root.step(-1); } }
                     Action { label: "→"; enabled: root.next-enabled; clicked => { root.step(1); } }
                     close-action := Action { label: "Close"; clicked => { root.close(); } }
                 }
-                Rule { }
+                Rule { visible: !Theme.shape.banded; }
                 HorizontalLayout {
                     spacing: 24px;
                     if root.block.has-image: Rectangle {
                         horizontal-stretch: 3;
                         min-width: 120px;
                         clip: true;
-                        background: Paper.panel;
+                        background: Theme.now.panel;
                         if !root.block.image-failed: Image {
                             width: parent.width;
                             height: parent.height;
@@ -102,9 +103,9 @@ export component PreviewPane inherits Rectangle {
                             padding-right: 4px;
                             alignment: start;
                             spacing: 14px;
-                            Text { text: root.block.title; font-family: Paper.serif; font-size: 27px; color: Paper.ink; wrap: word-wrap; }
-                            if root.block.text != "": Text { text: root.block.text; font-size: 14px; color: Paper.ink; wrap: word-wrap; }
-                            if root.notice != "": Text { text: root.notice; font-size: 12px; color: Paper.rust; wrap: word-wrap; }
+                            Text { text: root.block.title; font-family: Theme.shape.display; font-size: 27px; font-weight: Theme.shape.banded ? Theme.shape.title-weight : 400; color: Theme.now.ink; wrap: word-wrap; }
+                            if root.block.text != "": Text { text: root.block.text; font-size: 14px; color: Theme.now.ink; wrap: word-wrap; }
+                            if root.notice != "": Text { text: root.notice; font-size: 12px; color: Theme.now.error; wrap: word-wrap; }
                             VerticalLayout {
                                 alignment: start;
                                 spacing: 7px;
@@ -117,8 +118,9 @@ export component PreviewPane inherits Rectangle {
                                 alignment: start;
                                 spacing: 7px;
                                 Eyebrow { text: "CONNECTED CHANNELS"; }
-                                if root.connections-status != "": Text { text: root.connections-status; color: Paper.muted; font-size: 12px; wrap: word-wrap; }
+                                if root.connections-status != "": Text { text: root.connections-status; color: Theme.now.muted; font-size: 12px; wrap: word-wrap; }
                                 for channel in root.connections: NavRow {
+                                    on-rail: false;
                                     label: channel.title;
                                     clicked => { root.open-channel(channel.slug); }
                                 }

@@ -1,4 +1,4 @@
-import { Paper, Eyebrow } from "theme.slint";
+import { Theme, Eyebrow } from "theme.slint";
 
 export struct Tile {
     index: int,
@@ -24,8 +24,8 @@ export component SheetTile inherits Rectangle {
     accessible-action-default => { if (root.enabled) { root.selected(); } }
     min-width: 0px;
     border-width: focus.has-focus ? 1px : 0px;
-    border-color: Paper.focus;
-    border-radius: 2px;
+    border-color: Theme.now.focus;
+    border-radius: Theme.shape.tile-radius;
     in property <bool> highlighted;
     in property <bool> enabled: true;
 
@@ -34,14 +34,14 @@ export component SheetTile inherits Rectangle {
         height: parent.height - 41px;
         y: 0px;
         clip: true;
-        border-radius: 2px;
-        background: root.tile.kind == "Text" ? Paper.clay : root.tile.kind == "Channel" ? Paper.pale-moss : Paper.faint;
-        border-width: root.highlighted ? 2px : 1px;
-        border-color: root.highlighted ? Paper.focus : Paper.line;
+        border-radius: Theme.shape.tile-radius;
+        background: root.tile.kind == "Text" ? Theme.now.text-tile : root.tile.kind == "Channel" ? Theme.now.channel-tile : Theme.now.faint;
+        border-width: root.highlighted ? Theme.shape.highlight : Theme.shape.tile-stroke;
+        border-color: root.highlighted ? (Theme.shape.banded ? Theme.now.accent : Theme.now.focus) : Theme.shape.banded ? Theme.now.lip : Theme.now.line;
 
         if root.tile.has-image && !root.tile.image-failed: Image {
-            width: parent.width - 2px;
-            height: parent.height - 2px;
+            width: parent.width - 2 * Theme.shape.tile-stroke;
+            height: parent.height - 2 * Theme.shape.tile-stroke;
             source: root.tile.photo;
             image-fit: cover;
         }
@@ -49,17 +49,23 @@ export component SheetTile inherits Rectangle {
             padding: 15px;
             spacing: 8px;
             alignment: space-between;
-            Eyebrow { text: root.tile.kind.to-uppercase(); color: Paper.moss; }
+            Eyebrow { text: root.tile.kind.to-uppercase(); color: Theme.now.accent-ink; }
             Text {
                 text: root.tile.image-failed ? "Preview unavailable" : root.tile.excerpt != "" ? root.tile.excerpt : root.tile.title;
-                font-family: Paper.serif;
+                font-family: Theme.shape.display;
+                font-weight: Theme.shape.banded ? Theme.shape.strong : 400;
                 font-size: 17px;
-                color: Paper.ink;
+                color: Theme.now.ink;
                 wrap: word-wrap;
                 vertical-alignment: center;
                 overflow: elide;
             }
-            Rectangle { height: 1px; width: 20px; background: Paper.moss; }
+            Rectangle { height: Theme.shape.rule; width: 20px; background: Theme.now.accent-ink; }
+        }
+        if Theme.shape.lip > 0px && !root.highlighted: Rectangle {
+            y: parent.height - self.height;
+            height: Theme.shape.lip;
+            background: Theme.now.lip;
         }
         Rectangle {
             background: touch.pressed ? #28322522 : touch.has-hover ? #28322511 : transparent;
@@ -74,8 +80,9 @@ export component SheetTile inherits Rectangle {
         width: parent.width;
         height: 17px;
         text: root.tile.title;
-        color: Paper.ink;
+        color: Theme.now.ink;
         font-size: 12px;
+        font-weight: Theme.shape.banded ? 600 : 400;
         overflow: elide;
     }
     focus := FocusScope {

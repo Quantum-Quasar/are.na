@@ -1,32 +1,154 @@
-export global Paper {
-    out property <color> ground: #f7f5ef;
-    out property <color> panel: #eeece3;
-    out property <color> surface: #faf8f2;
-    out property <color> line: #d9d6c9;
-    out property <color> ink: #242921;
-    out property <color> muted: #5b6253;
-    out property <color> faint: #e5e5d9;
-    out property <color> moss: #394e36;
-    out property <color> focus: #55714d;
-    out property <color> pale-moss: #dce3d4;
-    out property <color> clay: #ede1d2;
-    out property <color> rust: #8b422f;
-    out property <string> serif: "Noto Serif";
-    out property <string> mono: "monospace";
+import "fonts/atkinsonhyperlegiblenext.ttf";
+import "fonts/geist.ttf";
+import "fonts/jetbrainsmono.ttf";
+import "fonts/lexenddeca.ttf";
+import "fonts/montserrat.ttf";
+import "fonts/nunito.ttf";
+import "fonts/robotomono.ttf";
+import "fonts/schibstedgrotesk.ttf";
+import "fonts/spacegrotesk.ttf";
+
+export enum Design { paper, paper-dark, trail, chapters }
+
+export struct Colors {
+    dark: bool,
+    ground: color,
+    // Inactive controls and image wells.
+    panel: color,
+    surface: color,
+    line: color,
+    ink: color,
+    muted: color,
+    // Hover fill and empty tiles.
+    faint: color,
+    // Secondary button fill.
+    soft: color,
+    accent: color,
+    on-accent: color,
+    accent-hover: color,
+    accent-press: color,
+    // The accent, adjusted to be readable as text.
+    accent-ink: color,
+    focus: color,
+    selected: color,
+    text-tile: color,
+    channel-tile: color,
+    alert: color,
+    error: color,
+    // The band behind the address bar and channel title.
+    field: color,
+    field-muted: color,
+    rail: color,
+    rail-ink: color,
+    rail-muted: color,
+    rail-line: color,
+    rail-hover: color,
+    rail-selected: color,
+    rail-selected-ink: color,
+    rail-accent: color,
+    lip: color,
+    scrim: color,
+}
+
+export struct Shape {
+    display: string,
+    body: string,
+    label: string,
+    title-size: length,
+    title-weight: int,
+    title-tracking: length,
+    label-tracking: length,
+    strong: int,
+    radius: length,
+    tile-radius: length,
+    sheet-radius: length,
+    stroke: length,
+    tile-stroke: length,
+    highlight: length,
+    // The solid bottom edge on tiles and fields.
+    lip: length,
+    rule: length,
+    banded: bool,
+}
+
+export global Theme {
+    in property <Design> design: Design.paper;
+    // Trail colors come from the chosen palette (src/theme.rs).
+    in property <Colors> trail: root.paper-dark;
+    in property <string> trail-font: "Lexend Deca";
+    // Which chapter color the open channel uses.
+    in property <int> chapter: 0;
+
+    out property <[color]> chapter-colors: [#ffd249, #ffc4ef, #a4f6f8, #f9a21f, #c6f27e];
+    property <color> chapter-color: root.chapter-colors[root.chapter];
+
+    out property <Colors> paper: {
+        dark: false,
+        ground: #f7f5ef, panel: #eeece3, surface: #fdfcfa, line: #d9d6c9,
+        ink: #242921, muted: #5b6253, faint: #e5e5d9, soft: transparent,
+        accent: #394e36, on-accent: #faf8f2, accent-hover: #55714d, accent-press: #242921, accent-ink: #394e36,
+        focus: #55714d, selected: #dce3d4, text-tile: #ede1d2, channel-tile: #dce3d4,
+        alert: #ede1d2, error: #8b422f,
+        field: transparent, field-muted: #5b6253,
+        rail: #eeece3, rail-ink: #242921, rail-muted: #5b6253, rail-line: #d9d6c9, rail-hover: #e5e5d9,
+        rail-selected: #dce3d4, rail-selected-ink: #242921, rail-accent: #394e36,
+        lip: transparent, scrim: #21291fc2,
+    };
+    out property <Colors> paper-dark: {
+        dark: true,
+        ground: #191c17, panel: #131611, surface: #21251e, line: #353b30,
+        ink: #eae7db, muted: #a3aa98, faint: #272c23, soft: transparent,
+        accent: #b4caa6, on-accent: #191c17, accent-hover: #c9dabd, accent-press: #eae7db, accent-ink: #b4caa6,
+        focus: #8faa80, selected: #2e3a29, text-tile: #372d22, channel-tile: #2e3a29,
+        alert: #3b2820, error: #eda78f,
+        field: transparent, field-muted: #a3aa98,
+        rail: #131611, rail-ink: #eae7db, rail-muted: #a3aa98, rail-line: #2b3027, rail-hover: #21261d,
+        rail-selected: #2e3a29, rail-selected-ink: #eae7db, rail-accent: #b4caa6,
+        lip: transparent, scrim: #080a07d0,
+    };
+    out property <Colors> chapters: {
+        dark: false,
+        ground: #ffffff, panel: #f3f1ea, surface: #ffffff, line: #e8e4d8,
+        ink: #0a0a0a, muted: #57534a, faint: #e8e4d8, soft: #f3f1ea,
+        accent: #f53fd6, on-accent: #0a0a0a, accent-hover: #ff6be3, accent-press: #ffc4ef, accent-ink: #0a0a0a,
+        focus: #0a0a0a, selected: #a4f6f8, text-tile: #ffd249, channel-tile: #c6f27e,
+        alert: #ff8e7a, error: #0a0a0a,
+        field: root.chapter-color, field-muted: #0a0a0a,
+        rail: #0a0a0a, rail-ink: #ffffff, rail-muted: #b9b5aa, rail-line: #3a3833, rail-hover: #2a2825,
+        rail-selected: root.chapter-color, rail-selected-ink: #0a0a0a, rail-accent: #f53fd6,
+        lip: #0a0a0a, scrim: #0a0a0ac2,
+    };
+    out property <Colors> now: root.design == Design.trail ? root.trail
+        : root.design == Design.chapters ? root.chapters
+        : root.design == Design.paper-dark ? root.paper-dark : root.paper;
+
+    out property <Shape> shape: root.design == Design.trail ? {
+        display: root.trail-font, body: root.trail-font, label: root.trail-font,
+        title-size: 46px, title-weight: 700, title-tracking: -1px, label-tracking: 0.4px, strong: 600,
+        radius: 8px, tile-radius: 10px, sheet-radius: 14px, stroke: 0px, tile-stroke: 0px, highlight: 3px, lip: 3px, rule: 1px, banded: true,
+    } : root.design == Design.chapters ? {
+        display: "Schibsted Grotesk", body: "Schibsted Grotesk", label: "Schibsted Grotesk",
+        title-size: 58px, title-weight: 800, title-tracking: -2.6px, label-tracking: 0px, strong: 800,
+        radius: 0px, tile-radius: 0px, sheet-radius: 0px, stroke: 0px, tile-stroke: 2px, highlight: 4px, lip: 5px, rule: 3px, banded: true,
+    } : {
+        display: "Noto Serif", body: "Noto Sans", label: "monospace",
+        title-size: 49px, title-weight: 550, title-tracking: 0px, label-tracking: 1.3px, strong: 600,
+        radius: 3px, tile-radius: 2px, sheet-radius: 5px, stroke: 1px, tile-stroke: 1px, highlight: 2px, lip: 0px, rule: 1px, banded: false,
+    };
 }
 
 export component Eyebrow inherits Text {
-    color: Paper.muted;
-    font-family: Paper.mono;
+    color: Theme.now.muted;
+    font-family: Theme.shape.label;
     font-size: 11px;
-    letter-spacing: 1.3px;
+    letter-spacing: Theme.shape.label-tracking;
     vertical-alignment: center;
     overflow: elide;
 }
 
 export component Rule inherits Rectangle {
-    height: 1px;
-    background: Paper.line;
+    height: Theme.shape.rule;
+    background: Theme.now.line;
 }
 
 export component Action inherits Rectangle {
@@ -41,16 +163,16 @@ export component Action inherits Rectangle {
     accessible-action-default => { if (root.enabled) { root.clicked(); } }
     min-width: label-text.preferred-width + 26px;
     height: 34px;
-    border-radius: 3px;
-    border-width: 1px;
-    border-color: keys.has-focus ? Paper.focus : root.primary ? Paper.moss : Paper.line;
-    background: !root.enabled ? Paper.panel : root.primary ? (touch.pressed ? Paper.ink : touch.has-hover ? Paper.focus : Paper.moss) : (touch.pressed ? Paper.pale-moss : touch.has-hover ? Paper.faint : transparent);
+    border-radius: Theme.shape.radius;
+    border-width: keys.has-focus ? max(1px, Theme.shape.highlight - 1px) : Theme.shape.stroke;
+    border-color: keys.has-focus ? Theme.now.focus : root.primary ? Theme.now.accent : Theme.now.line;
+    background: !root.enabled ? Theme.now.panel : root.primary ? (touch.pressed ? Theme.now.accent-press : touch.has-hover ? Theme.now.accent-hover : Theme.now.accent) : (touch.pressed ? Theme.now.selected : touch.has-hover ? Theme.now.faint : Theme.now.soft);
     animate background { duration: 120ms; }
     label-text := Text {
         text: root.label;
-        color: !root.enabled ? Paper.muted : root.primary ? Paper.surface : Paper.ink;
+        color: !root.enabled ? Theme.now.muted : root.primary ? Theme.now.on-accent : Theme.now.ink;
         font-size: 12px;
-        font-weight: 600;
+        font-weight: Theme.shape.strong;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -71,6 +193,7 @@ export component Action inherits Rectangle {
 export component NavRow inherits Rectangle {
     in property <string> label;
     in property <bool> current;
+    in property <bool> on-rail: true;
     in property <bool> enabled: true;
     callback clicked;
     forward-focus: focus;
@@ -79,24 +202,24 @@ export component NavRow inherits Rectangle {
     accessible-enabled: root.enabled;
     accessible-action-default => { if (root.enabled) { root.clicked(); } }
     height: 33px;
-    border-radius: 3px;
+    border-radius: Theme.shape.radius;
     border-width: focus.has-focus ? 1px : 0px;
-    border-color: Paper.focus;
-    background: root.current ? Paper.pale-moss : touch.has-hover ? Paper.faint : transparent;
+    border-color: root.on-rail ? Theme.now.rail-accent : Theme.now.focus;
+    background: root.current ? Theme.now.rail-selected : !touch.has-hover ? transparent : root.on-rail ? Theme.now.rail-hover : Theme.now.faint;
     animate background { duration: 120ms; }
     Rectangle {
-        visible: root.current;
+        visible: root.current && !Theme.shape.banded;
         x: 0px;
         y: 7px;
         width: 2px;
         height: parent.height - 14px;
-        background: Paper.moss;
+        background: Theme.now.rail-accent;
     }
     Text {
         x: 11px;
         width: parent.width - 35px;
         text: root.label;
-        color: Paper.ink;
+        color: root.current ? Theme.now.rail-selected-ink : root.on-rail ? Theme.now.rail-ink : Theme.now.ink;
         font-size: 13px;
         font-weight: root.current ? 650 : 450;
         vertical-alignment: center;
@@ -108,7 +231,7 @@ export component NavRow inherits Rectangle {
         width: 16px;
         text: "›";
         font-size: 15px;
-        color: Paper.muted;
+        color: root.current ? Theme.now.rail-selected-ink : root.on-rail ? Theme.now.rail-muted : Theme.now.muted;
         vertical-alignment: center;
     }
     focus := FocusScope {
@@ -118,5 +241,79 @@ export component NavRow inherits Rectangle {
             return reject;
         }
         touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+    }
+}
+
+export component Field inherits Rectangle {
+    in property <string> placeholder;
+    in property <color> fill: Theme.now.surface;
+    in property <bool> enabled <=> input.enabled;
+    in-out property <string> text <=> input.text;
+    callback accepted(string);
+    callback edited(string);
+    public function select-all() { input.select-all(); }
+    forward-focus: input;
+    accessible-role: text-input;
+    accessible-label: root.placeholder;
+    accessible-placeholder-text: root.placeholder;
+    accessible-enabled: root.enabled;
+    accessible-value: root.text;
+    accessible-action-set-value(value) => { root.text = value; root.edited(value); }
+    horizontal-stretch: 1;
+    min-width: 120px;
+    height: 34px;
+    border-radius: max(Theme.shape.radius, Theme.shape.banded ? 0px : 4px);
+    border-width: 1px;
+    border-color: Theme.shape.banded ? (input.has-focus ? Theme.now.focus : root.fill) : Theme.now.line.with-alpha(0.6);
+    background: root.fill;
+    clip: true;
+    Rectangle {
+        y: parent.height - self.height;
+        height: input.has-focus ? max(2px, Theme.shape.lip - 1px) : Theme.shape.lip == 0px ? 0px : 2px;
+        background: input.has-focus ? Theme.now.accent : Theme.now.lip;
+    }
+    ContextMenuArea {
+        enabled: root.enabled;
+        Menu {
+            MenuItem { title: "Undo"; activated => { input.undo(); } }
+            MenuItem { title: "Redo"; activated => { input.redo(); } }
+            MenuSeparator { }
+            MenuItem { title: "Cut"; enabled: input.has-selection; activated => { input.cut(); } }
+            MenuItem { title: "Copy"; enabled: input.has-selection; activated => { input.copy(); } }
+            MenuItem { title: "Paste"; activated => { input.paste(); } }
+            MenuItem { title: "Select All"; enabled: root.text != ""; activated => { input.select-all(); } }
+        }
+        view := Rectangle {
+            x: 12px;
+            width: parent.width - 24px;
+            clip: true;
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.text == "" && input.preedit-text == "" ? root.placeholder : "";
+                color: Theme.now.muted;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+            input := TextInput {
+                property <length> scroll;
+                x: min(0px, max(view.width - self.width - self.text-cursor-width, self.scroll));
+                width: max(view.width - self.text-cursor-width, self.preferred-width);
+                height: parent.height;
+                vertical-alignment: center;
+                single-line: true;
+                color: root.enabled ? Theme.now.ink : Theme.now.muted;
+                selection-background-color: Theme.now.accent;
+                selection-foreground-color: Theme.now.on-accent;
+                accessible-role: none;
+                cursor-position-changed(position) => {
+                    if (position.x + self.scroll < 12px) { self.scroll = 12px - position.x; }
+                    else if (position.x + self.scroll > view.width - 12px) { self.scroll = view.width - 12px - position.x; }
+                }
+                accepted => { root.accepted(self.text); }
+                edited => { root.edited(self.text); }
+            }
+        }
     }
 }

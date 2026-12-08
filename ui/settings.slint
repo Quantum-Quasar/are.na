@@ -1,0 +1,211 @@
+import { ListView } from "std-widgets.slint";
+import { Theme, Design, Colors, Eyebrow, Rule, Action, Field } from "theme.slint";
+
+export enum PaletteFilter { popular, dark, light, all }
+export struct PaletteChoice { id: string, name: string, ground: color, muted: color, accent: color, ink: color }
+
+export global Settings {
+    in property <[PaletteChoice]> palettes;
+    in property <[string]> fonts;
+    in property <string> palette;
+    in property <string> palette-name;
+    in property <string> notice;
+    in-out property <PaletteFilter> filter: PaletteFilter.popular;
+    in-out property <string> query;
+    callback begin;
+    callback search;
+    callback choose-design(Design);
+    callback choose-palette(string);
+    callback choose-font(string);
+}
+
+// A focusable, checkable rectangle shared by every choice in this pane.
+component Choice inherits Rectangle {
+    in property <string> label;
+    in property <bool> checked;
+    out property <bool> hovered: touch.has-hover;
+    out property <bool> focused: keys.has-focus;
+    callback chosen;
+    forward-focus: keys;
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.chosen(); }
+    border-radius: Theme.shape.radius;
+    border-color: keys.has-focus ? Theme.now.focus : root.checked ? Theme.now.accent-ink : Theme.now.line;
+    border-width: root.checked || keys.has-focus ? 2px : 1px;
+    background: touch.has-hover ? Theme.now.faint : transparent;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { root.chosen(); return accept; }
+            return reject;
+        }
+        touch := TouchArea { mouse-cursor: pointer; clicked => { root.chosen(); } }
+    }
+    @children
+}
+
+component DesignCard inherits Choice {
+    in property <Design> design;
+    in property <Colors> colors;
+    in property <color> band;
+    in property <length> corner;
+    in property <bool> compact;
+    horizontal-stretch: 1;
+    height: root.compact ? 30px : 84px;
+    checked: Theme.design == root.design;
+    chosen => { Settings.choose-design(root.design); }
+    // A tiny drawing of the window in this design.
+    if !root.compact: Rectangle {
+        x: 6px; y: 6px;
+        width: parent.width - 12px; height: 50px;
+        background: root.colors.ground;
+        border-radius: root.corner;
+        clip: true;
+        Rectangle { x: 0px; width: 30px; background: root.colors.rail; }
+        Rectangle { x: 6px; y: 8px; width: 18px; height: 5px; background: root.colors.rail-accent; }
+        Rectangle { x: 30px; y: 0px; width: parent.width - 30px; height: 23px; background: root.band; }
+        Rectangle { x: 38px; y: 9px; width: 46px; height: 6px; background: root.colors.ink; }
+        for tile in 3: Rectangle {
+            x: 38px + tile * 33px; y: 28px;
+            width: 28px; height: 16px;
+            border-radius: root.corner / 2;
+            background: tile == 0 ? root.colors.text-tile : tile == 1 ? root.colors.channel-tile : root.colors.accent;
+        }
+    }
+    Text { x: 8px; y: root.compact ? 6px : 60px; height: 18px; text: root.label; color: Theme.now.ink; font-size: 12px; font-weight: root.checked ? 700 : 500; vertical-alignment: center; }
+}
+
+component Tab inherits Choice {
+    in property <PaletteFilter> filter;
+    horizontal-stretch: 1;
+    height: 30px;
+    checked: Settings.filter == root.filter;
+    background: root.checked ? Theme.now.accent : root.hovered ? Theme.now.faint : Theme.now.panel;
+    chosen => { Settings.filter = root.filter; Settings.search(); }
+    Text { text: root.label; color: root.checked ? Theme.now.on-accent : Theme.now.ink; font-size: 12px; font-weight: Theme.shape.strong; }
+}
+
+component FontCard inherits Choice {
+    in property <bool> compact;
+    horizontal-stretch: 1;
+    height: root.compact ? 26px : 32px;
+    checked: Theme.trail-font == root.label;
+    chosen => { Settings.choose-font(root.label); }
+    Text {
+        x: 9px; width: parent.width - 14px;
+        text: root.label; font-family: root.label; color: Theme.now.ink;
+        font-size: 12px; font-weight: root.checked ? 700 : 400;
+        overflow: elide;
+    }
+}
+
+export component SettingsPane inherits Rectangle {
+    callback close;
+    // Short windows drop the drawings so the palette list still fits.
+    property <bool> compact: root.height < 690px;
+    background: Theme.now.ground;
+    init => { close-action.focus(); }
+    // Keep clicks and scrolling off the grid underneath.
+    TouchArea { scroll-event(event) => { accept } }
+    FocusScope {
+        focus-on-tab-navigation: false;
+        KeyBinding {
+            keys: @keys(Control + Comma);
+            activated => { root.close(); }
+        }
+        key-pressed(event) => {
+            if (event.text == Key.Escape) { root.close(); return accept; }
+            return reject;
+        }
+        if Theme.shape.banded: Rectangle { y: 0px; height: 70px; background: Theme.now.field; }
+        VerticalLayout {
+            padding: 20px;
+            padding-top: 18px;
+            spacing: 10px;
+            HorizontalLayout {
+                height: 34px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: "Settings"; color: Theme.now.ink; vertical-alignment: center;
+                    font-family: Theme.shape.display; font-size: 25px; font-weight: Theme.shape.banded ? Theme.shape.title-weight : 650;
+                }
+                close-action := Action { label: "Close"; clicked => { root.close(); } }
+            }
+            Rectangle { height: 8px; }
+            Eyebrow { height: 16px; text: "INTERFACE"; }
+            HorizontalLayout {
+                spacing: 8px;
+                DesignCard { compact: root.compact; label: "Paper"; design: Design.paper; colors: Theme.paper; band: transparent; corner: 2px; }
+                DesignCard { compact: root.compact; label: "Paper dark"; design: Design.paper-dark; colors: Theme.paper-dark; band: transparent; corner: 2px; }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                DesignCard { compact: root.compact; label: "Trail"; design: Design.trail; colors: Theme.trail; band: Theme.trail.field; corner: 6px; }
+                DesignCard { compact: root.compact; label: "Chapters"; design: Design.chapters; colors: Theme.chapters; band: Theme.chapters.field; corner: 0px; }
+            }
+            if Settings.notice != "": Text { text: Settings.notice; color: Theme.now.error; font-size: 12px; wrap: word-wrap; }
+            if Theme.design != Design.trail: Text {
+                text: Theme.design == Design.chapters ? "Each channel gets its own color." : "Trail adds 187 palettes and a choice of font.";
+                color: Theme.now.muted; font-size: 12px; wrap: word-wrap;
+            }
+            if Theme.design != Design.trail: Rectangle { vertical-stretch: 1; }
+            if Theme.design == Design.trail: VerticalLayout {
+                vertical-stretch: 1;
+                spacing: 8px;
+                Eyebrow { height: 18px; text: "FONT"; }
+                for pair in 4: HorizontalLayout {
+                    spacing: 8px;
+                    FontCard { compact: root.compact; label: Settings.fonts[pair * 2]; }
+                    FontCard { compact: root.compact; label: Settings.fonts[pair * 2 + 1]; }
+                }
+                HorizontalLayout {
+                    height: 20px;
+                    Eyebrow { text: "PALETTE"; horizontal-stretch: 1; }
+                    Eyebrow { text: Settings.palette-name; color: Theme.now.accent-ink; horizontal-alignment: right; }
+                }
+                HorizontalLayout {
+                    spacing: 5px;
+                    Tab { label: "Popular"; filter: PaletteFilter.popular; }
+                    Tab { label: "Dark"; filter: PaletteFilter.dark; }
+                    Tab { label: "Light"; filter: PaletteFilter.light; }
+                    Tab { label: "All"; filter: PaletteFilter.all; }
+                }
+                Field { placeholder: "Find a palette"; fill: Theme.now.panel; text <=> Settings.query; edited => { Settings.search(); } }
+                Rectangle {
+                    vertical-stretch: 1;
+                    min-height: 60px;
+                    list := ListView {
+                        for choice in Settings.palettes: Rectangle {
+                            width: list.visible-width;
+                            height: 38px;
+                            Choice {
+                                x: 0px; y: 0px;
+                                width: parent.width - 12px;
+                                height: 34px;
+                                label: choice.name;
+                                checked: choice.id == Settings.palette;
+                                border-width: self.checked || self.focused ? 2px : 0px;
+                                chosen => { Settings.choose-palette(choice.id); }
+                                Rectangle {
+                                    x: 6px; width: 50px; height: 22px;
+                                    border-radius: min(5px, Theme.shape.radius);
+                                    background: choice.ground;
+                                    border-width: 1px;
+                                    border-color: Theme.now.line;
+                                    Rectangle { x: 8px; width: 9px; height: 9px; border-radius: 4.5px; background: choice.muted; }
+                                    Rectangle { x: 20px; width: 9px; height: 9px; border-radius: 4.5px; background: choice.accent; }
+                                    Rectangle { x: 32px; width: 9px; height: 9px; border-radius: 4.5px; background: choice.ink; }
+                                }
+                                Text { x: 66px; width: parent.width - 72px; text: choice.name; color: Theme.now.ink; font-size: 13px; overflow: elide; }
+                            }
+                        }
+                    }
+                    if Settings.palettes.length == 0: Text { text: "No palette by that name."; color: Theme.now.muted; font-size: 12px; }
+                }
+            }
+        }
+        Rectangle { x: 0px; width: max(1px, Theme.shape.rule); background: Theme.design == Design.chapters ? Theme.now.ink : Theme.now.line; }
+    }
+}

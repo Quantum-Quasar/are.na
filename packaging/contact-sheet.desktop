@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=are.na
+GenericName=Are.na Browser
+Comment=Browse Are.na channels and preview blocks
+Exec=contact-sheet
+Icon=contact-sheet
+Terminal=false
+Categories=Network;
+Keywords=Channel;Gallery;

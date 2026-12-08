@@ -1,9 +1,10 @@
-import { LineEdit, ListView, ScrollView, Palette } from "std-widgets.slint";
-import { Paper, Eyebrow, Rule, NavRow, Action } from "theme.slint";
+import { ListView, ScrollView, Palette } from "std-widgets.slint";
+import { Theme, Design, Colors, Eyebrow, Rule, NavRow, Action, Field } from "theme.slint";
 import { Tile, TileRow, ChannelLink, SheetTile } from "card.slint";
 import { BlockView, PreviewPane } from "preview.slint";
+import { Settings, SettingsPane, PaletteChoice, PaletteFilter } from "settings.slint";
 
-export { Tile, TileRow, ChannelLink, BlockView }
+export { Tile, TileRow, ChannelLink, BlockView, Theme, Design, Colors, Settings, PaletteChoice, PaletteFilter }
 
 export component AppWindow inherits Window {
     title: "Contact Sheet — Are.na";
@@ -11,8 +12,8 @@ export component AppWindow inherits Window {
     preferred-height: 800px;
     min-width: 748px;
     min-height: 540px;
-    background: Paper.ground;
-    default-font-family: "Noto Sans";
+    background: Theme.now.ground;
+    default-font-family: Theme.shape.body;
     default-font-size: 13px;
 
     in property <[ChannelLink]> starter;
@@ -38,6 +39,8 @@ export component AppWindow inherits Window {
     in property <bool> connections-more;
     in property <bool> connections-started;
     in-out property <string> address;
+    in-out property <bool> settings-open;
+    property <bool> dark: Theme.now.dark;
     in property <int> item-count;
     in-out property <int> active-index: 0;
     out property <int> columns: grid.width >= 1000px ? 4 : grid.width >= 628px ? 3 : 2;
@@ -59,21 +62,25 @@ export component AppWindow inherits Window {
     callback fetch-connections;
 
     public function reset-scroll() { root.active-index = 0; grid.content-y = 0px; }
+    function match-widgets() { Palette.color-scheme = root.dark ? ColorScheme.dark : ColorScheme.light; }
+    function open-settings() { Settings.begin(); root.settings-open = true; }
+    function close-settings() { root.settings-open = false; grid-keys.focus(); }
     function select-tile(index: int) {
         root.active-index = min(root.item-count - 1, max(0, index));
         grid.ensure-row-visible(floor(root.active-index / root.columns), ScrollBehavior.instant);
     }
+    changed dark => { root.match-widgets(); }
     changed columns => { root.viewport-changed(); }
     changed first-row => { root.viewport-changed(); }
     changed last-row => { root.viewport-changed(); }
     changed preview-open => {
-        if (root.preview-open) { preview.focus(); }
+        if (root.preview-open) { root.settings-open = false; preview.focus(); }
         else {
             if (root.item-count > 0) { root.select-tile(root.active-index); }
             grid-keys.focus();
         }
     }
-    init => { Palette.color-scheme = ColorScheme.light; grid-keys.focus(); }
+    init => { root.match-widgets(); grid-keys.focus(); }
     forward-focus: workspace;
 
     workspace := FocusScope {
@@ -86,6 +93,10 @@ export component AppWindow inherits Window {
             keys: @keys(Control + R);
             activated => { root.refresh(); }
         }
+        KeyBinding {
+            keys: @keys(Control + Comma);
+            activated => { if (root.settings-open) { root.close-settings(); } else { root.open-settings(); } }
+        }
         capture-key-pressed(event) => {
             if (workspace.enabled && root.populated && event.modifiers.control && event.text == Key.Return) {
                 root.show-block(root.active-index);
@@ -97,8 +108,8 @@ export component AppWindow inherits Window {
         HorizontalLayout {
             sidebar := Rectangle {
                 width: 217px;
-                background: Paper.panel;
-                Rectangle { x: parent.width - 1px; width: 1px; background: Paper.line; }
+                background: Theme.now.rail;
+                Rectangle { x: parent.width - 1px; width: 1px; background: Theme.now.rail-line; }
 
                 VerticalLayout {
                     padding-left: 19px;
@@ -117,23 +128,23 @@ export component AppWindow inherits Window {
                                     x: mod(square, 2) * 8px;
                                     y: floor(square / 2) * 8px;
                                     width: 6px; height: 6px;
-                                    background: square == 3 ? transparent : Paper.moss;
+                                    background: square == 3 ? transparent : Theme.now.rail-accent;
                                     border-width: square == 3 ? 1px : 0px;
-                                    border-color: Paper.moss;
+                                    border-color: Theme.now.rail-accent;
                                 }
                             }
-                            Eyebrow { text: "ARE.NA BROWSER"; color: Paper.moss; }
+                            Eyebrow { text: "ARE.NA BROWSER"; color: Theme.now.rail-accent; }
                         }
-                        Text { text: "Contact Sheet"; font-family: Paper.serif; font-size: 22px; font-weight: 650; color: Paper.ink; }
+                        Text { text: "Contact Sheet"; font-family: Theme.shape.display; font-size: 22px; font-weight: Theme.shape.banded ? Theme.shape.title-weight : 650; color: Theme.now.rail-ink; }
                     }
-                    Rule { }
+                    Rule { background: Theme.now.rail-line; }
                     ScrollView {
                         vertical-stretch: 1;
                         horizontal-scrollbar-policy: always-off;
                         VerticalLayout {
                             width: parent.visible-width;
                             spacing: 7px;
-                            Eyebrow { height: 21px; text: "BROWSE"; }
+                            Eyebrow { color: Theme.now.rail-muted; height: 21px; text: "BROWSE"; }
                             for channel in root.starter: NavRow {
                                 enabled: workspace.enabled;
                                 label: channel.title; current: channel.slug == root.channel-slug;
@@ -142,7 +153,7 @@ export component AppWindow inherits Window {
                             if root.recent.length > 0: VerticalLayout {
                                 padding-top: 15px;
                                 spacing: 7px;
-                                Eyebrow { height: 21px; text: "RECENT"; }
+                                Eyebrow { color: Theme.now.rail-muted; height: 21px; text: "RECENT"; }
                                 for channel in root.recent: NavRow {
                                     enabled: workspace.enabled;
                                     label: channel.title; current: channel.slug == root.channel-slug;
@@ -152,143 +163,158 @@ export component AppWindow inherits Window {
                         }
                     }
                     VerticalLayout {
-                        height: 73px;
+                        height: 114px;
                         alignment: start;
                         spacing: 8px;
-                        Rule { }
-                        Eyebrow { text: root.authenticated ? "TOKEN SESSION" : "PUBLIC BROWSING"; }
-                        Text { text: "Ctrl K   Open a channel"; color: Paper.muted; font-size: 11px; }
-                        Text { text: "Ctrl R   Refresh channel"; color: Paper.muted; font-size: 11px; }
+                        Rule { background: Theme.now.rail-line; }
+                        Eyebrow { color: Theme.now.rail-muted; text: root.authenticated ? "TOKEN SESSION" : "PUBLIC BROWSING"; }
+                        Text { text: "Ctrl K   Open a channel"; color: Theme.now.rail-muted; font-size: 11px; }
+                        Text { text: "Ctrl R   Refresh channel"; color: Theme.now.rail-muted; font-size: 11px; }
+                        NavRow {
+                            enabled: workspace.enabled;
+                            label: "Settings"; current: root.settings-open;
+                            clicked => { if (root.settings-open) { root.close-settings(); } else { root.open-settings(); } }
+                        }
                     }
                 }
             }
 
-            VerticalLayout {
+            Rectangle {
                 horizontal-stretch: 1;
-                padding-left: 32px;
-                padding-right: 32px;
-                padding-top: 21px;
-                padding-bottom: 12px;
-                spacing: 13px;
-                HorizontalLayout {
-                    height: 34px;
-                    spacing: 7px;
-                    address-field := LineEdit {
-                        enabled: workspace.enabled;
-                        horizontal-stretch: 1;
-                        text <=> root.address;
-                        placeholder-text: "Channel slug or Are.na URL";
-                        accessible-label: "Channel slug or Are.na URL";
-                        accepted(value) => { root.open-channel(value); }
-                    }
-                    Action { label: "Open channel"; primary: true; enabled: workspace.enabled; clicked => { root.open-channel(root.address); } }
-                }
-                Rule { }
-
+                if Theme.shape.banded: Rectangle { y: 0px; height: header.y + header.height; background: Theme.now.field; }
                 VerticalLayout {
-                    padding-top: 8px;
-                    padding-bottom: 4px;
-                    spacing: 6px;
+                    padding-left: 32px;
+                    padding-right: 32px;
+                    padding-top: 21px;
+                    padding-bottom: 12px;
+                    spacing: 13px;
                     HorizontalLayout {
-                        height: 19px;
-                        Eyebrow { text: "ARE.NA CHANNEL"; horizontal-stretch: 1; }
-                        Eyebrow { text: root.owner; horizontal-alignment: right; }
-                    }
-                    Text {
-                        height: 68px;
-                        text: root.channel-title;
-                        font-family: Paper.serif;
-                        font-size: 49px;
-                        font-weight: 550;
-                        color: Paper.ink;
-                        overflow: elide;
-                        vertical-alignment: center;
-                    }
-                    if root.description != "": Text {
-                        text: root.description;
-                        height: 38px;
-                        color: Paper.muted;
-                        font-size: 13px;
-                        wrap: word-wrap;
-                        overflow: elide;
-                    }
-                }
-                if root.notice != "": Rectangle {
-                    min-height: 33px;
-                    background: root.notice-error ? Paper.clay : Paper.pale-moss;
-                    border-radius: 3px;
-                    Text {
-                        x: 10px;
-                        width: parent.width - 20px;
-                        text: root.notice;
-                        color: root.notice-error ? Paper.rust : Paper.moss;
-                        wrap: word-wrap;
-                        vertical-alignment: center;
-                        font-size: 12px;
-                    }
-                }
-                Rectangle {
-                    vertical-stretch: 1;
-                    min-height: 100px;
-                    grid-keys := FocusScope {
-                        enabled: workspace.enabled;
-                        key-pressed(event) => {
-                            if (root.item-count == 0) { return reject; }
-                            if (event.text == Key.LeftArrow) { root.select-tile(root.active-index - 1); return accept; }
-                            if (event.text == Key.RightArrow) { root.select-tile(root.active-index + 1); return accept; }
-                            if (event.text == Key.UpArrow) { root.select-tile(root.active-index - root.columns); return accept; }
-                            if (event.text == Key.DownArrow) { root.select-tile(root.active-index + root.columns); return accept; }
-                            if (event.text == Key.Return || event.text == " ") { root.show-block(root.active-index); return accept; }
-                            return reject;
+                        height: 34px;
+                        spacing: 7px;
+                        address-field := Field {
+                            enabled: workspace.enabled;
+                            text <=> root.address;
+                            placeholder: "Channel slug or Are.na URL";
+                            accepted(value) => { root.open-channel(value); }
                         }
-                        grid := ListView {
-                            horizontal-scrollbar-policy: always-off;
-                            vertical-scrollbar-policy: always-on;
-                            for row in root.rows: Rectangle {
-                                width: grid.visible-width - 14px;
-                                height: 224px;
-                                for item[index] in row.tiles: SheetTile {
-                                    enabled: workspace.enabled;
-                                    tile: item;
-                                    highlighted: grid-keys.has-focus && item.index == root.active-index;
-                                    width: (parent.width - (root.columns - 1) * 14px) / root.columns;
-                                    height: parent.height - 14px;
-                                    x: index * (self.width + 14px);
-                                    y: 0px;
-                                    selected => { root.show-block(item.index); }
+                        Action { label: "Open channel"; primary: true; enabled: workspace.enabled; clicked => { root.open-channel(root.address); } }
+                    }
+                    Rule { visible: !Theme.shape.banded; }
+
+                    header := VerticalLayout {
+                        padding-top: 8px;
+                        padding-bottom: Theme.shape.banded ? 16px : 4px;
+                        spacing: 6px;
+                        HorizontalLayout {
+                            height: 19px;
+                            Eyebrow { color: Theme.now.field-muted; text: "ARE.NA CHANNEL"; horizontal-stretch: 1; }
+                            Eyebrow { color: Theme.now.field-muted; text: root.owner; horizontal-alignment: right; }
+                        }
+                        Text {
+                            height: 68px;
+                            text: root.channel-title;
+                            font-family: Theme.shape.display;
+                            font-size: Theme.shape.title-size;
+                            font-weight: Theme.shape.title-weight;
+                            letter-spacing: Theme.shape.title-tracking;
+                            color: Theme.now.ink;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                        if root.description != "": Text {
+                            text: root.description;
+                            height: 38px;
+                            color: Theme.now.field-muted;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                            overflow: elide;
+                        }
+                    }
+                    if root.notice != "": Rectangle {
+                        height: max(33px, notice-text.preferred-height + 14px);
+                        background: root.notice-error ? Theme.now.alert : Theme.now.selected;
+                        border-radius: Theme.shape.radius;
+                        notice-text := Text {
+                            x: 10px;
+                            width: parent.width - 20px;
+                            text: root.notice;
+                            color: root.notice-error ? Theme.now.error : Theme.now.accent-ink;
+                            wrap: word-wrap;
+                            vertical-alignment: center;
+                            font-size: 12px;
+                        }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        min-height: 100px;
+                        grid-keys := FocusScope {
+                            enabled: workspace.enabled;
+                            key-pressed(event) => {
+                                if (root.item-count == 0) { return reject; }
+                                if (event.text == Key.LeftArrow) { root.select-tile(root.active-index - 1); return accept; }
+                                if (event.text == Key.RightArrow) { root.select-tile(root.active-index + 1); return accept; }
+                                if (event.text == Key.UpArrow) { root.select-tile(root.active-index - root.columns); return accept; }
+                                if (event.text == Key.DownArrow) { root.select-tile(root.active-index + root.columns); return accept; }
+                                if (event.text == Key.Return || event.text == " ") { root.show-block(root.active-index); return accept; }
+                                return reject;
+                            }
+                            grid := ListView {
+                                horizontal-scrollbar-policy: always-off;
+                                vertical-scrollbar-policy: always-on;
+                                for row in root.rows: Rectangle {
+                                    width: grid.visible-width - 14px;
+                                    height: 224px;
+                                    for item[index] in row.tiles: SheetTile {
+                                        enabled: workspace.enabled;
+                                        tile: item;
+                                        highlighted: grid-keys.has-focus && item.index == root.active-index;
+                                        width: (parent.width - (root.columns - 1) * 14px) / root.columns;
+                                        height: parent.height - 14px;
+                                        x: index * (self.width + 14px);
+                                        y: 0px;
+                                        selected => { root.show-block(item.index); }
+                                    }
+                                }
+                            }
+                        }
+                        if !root.populated: Rectangle {
+                            background: Theme.now.ground;
+                            VerticalLayout {
+                                alignment: center;
+                                padding-left: 20px;
+                                padding-right: 20px;
+                                spacing: 8px;
+                                Text {
+                                    text: root.busy ? "Opening channel…" : root.channel-slug != "" && !root.notice-error ? "This channel is empty." : "Open an Are.na channel.";
+                                    font-family: Theme.shape.display; font-size: 25px; font-weight: Theme.shape.banded ? Theme.shape.title-weight : 400; color: Theme.now.ink; horizontal-alignment: center;
+                                }
+                                if !root.busy && (root.channel-slug == "" || root.notice-error): Text {
+                                    text: "Paste a channel address above, or pick one from Browse.";
+                                    font-size: 13px; color: Theme.now.muted; horizontal-alignment: center; wrap: word-wrap;
                                 }
                             }
                         }
                     }
-                    if !root.populated: Rectangle {
-                        background: Paper.ground;
-                        VerticalLayout {
-                            alignment: center;
-                            padding-left: 20px;
-                            padding-right: 20px;
-                            spacing: 8px;
-                            Text {
-                                text: root.busy ? "Opening channel…" : root.channel-slug != "" && !root.notice-error ? "This channel is empty." : "Open an Are.na channel.";
-                                font-family: Paper.serif; font-size: 25px; color: Paper.ink; horizontal-alignment: center;
-                            }
-                            if !root.busy && (root.channel-slug == "" || root.notice-error): Text {
-                                text: "Paste a channel address above, or pick one from Browse.";
-                                font-size: 13px; color: Paper.muted; horizontal-alignment: center; wrap: word-wrap;
-                            }
-                        }
+                    Rule { }
+                    HorizontalLayout {
+                        height: 34px;
+                        spacing: 7px;
+                        Eyebrow { text: root.progress-text; horizontal-stretch: 1; }
+                        if root.channel-slug != "": Action { label: "View on Are.na"; enabled: workspace.enabled; clicked => { root.open-web(); } }
+                        if root.channel-slug != "" || root.notice-error: Action { label: "Refresh"; enabled: workspace.enabled && !root.busy; clicked => { root.refresh(); } }
+                        if root.has-more: Action { label: root.busy ? "Loading…" : "Load more"; primary: true; enabled: workspace.enabled && !root.busy; clicked => { root.load-more(); } }
                     }
-                }
-                Rule { }
-                HorizontalLayout {
-                    height: 34px;
-                    spacing: 7px;
-                    Eyebrow { text: root.progress-text; horizontal-stretch: 1; }
-                    if root.channel-slug != "": Action { label: "View on Are.na"; enabled: workspace.enabled; clicked => { root.open-web(); } }
-                    if root.channel-slug != "" || root.notice-error: Action { label: "Refresh"; enabled: workspace.enabled && !root.busy; clicked => { root.refresh(); } }
-                    if root.has-more: Action { label: root.busy ? "Loading…" : "Load more"; primary: true; enabled: workspace.enabled && !root.busy; clicked => { root.load-more(); } }
                 }
             }
         }
+    }
+
+    if root.settings-open: SettingsPane {
+        x: root.width - self.width;
+        y: 0px;
+        width: 372px;
+        height: root.height;
+        close => { root.close-settings(); }
     }
 
     preview := PreviewPane {
